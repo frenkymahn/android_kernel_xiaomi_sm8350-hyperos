@@ -33,7 +33,7 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs modules
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs dtbo.img modules
           rm -rf out/modules_install
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
 
@@ -42,6 +42,8 @@ jobs:
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
           rm -rf anykernel/.git anykernel/.github anykernel/README.md
           cp out/arch/arm64/boot/Image anykernel/
+          cat out/arch/arm64/boot/dts/vendor/qcom/*.dtb > anykernel/dtb
+          cp out/arch/arm64/boot/dtbo.img anykernel/dtbo.img
 
           mkdir -p anykernel/vendor_modules
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
