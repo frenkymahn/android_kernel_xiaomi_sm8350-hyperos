@@ -1,0 +1,90 @@
+name: Build NEXTGEN Kernel (vili)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dynamic
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Maximize Build Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+          df -h
+
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm python3 rsync unzip wget zip device-tree-compiler
+
+      - name: Setup AOSP Clang 20.0.0 (r547379)
+        run: |
+          mkdir -p $HOME/clang
+          cd $HOME/clang
+          wget -q https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r547379.tar.gz
+          tar -xzf clang-r547379.tar.gz
+          rm -f clang-r547379.tar.gz
+
+      - name: Build Kernel Image & DTB
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
+          make O=out ARCH=arm64 nextgen-vili_defconfig
+          make -j$(nproc --all) O=out ARCH=arm64 \
+            CC="ccache clang" \
+            LLVM=1 \
+            LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            Image dtbs
+
+      - name: Package AnyKernel3 Flashable Zip
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          rm -rf AnyKernel3/.git AnyKernel3/README.md AnyKernel3/modules AnyKernel3/patch AnyKernel3/ramdisk
+          cp out/arch/arm64/boot/Image AnyKernel3/Image
+          cat out/arch/arm64/boot/dts/vendor/qcom/*.dtb > AnyKernel3/dtb
+          cat << 'AK' > AnyKernel3/anykernel.sh
+          ### AnyKernel3 Ramdisk Mod Script
+          properties() { '
+          kernel.string=NEXTGEN Kernel for Xiaomi 11T Pro (vili) by FrenkyMahn
+          do.devicecheck=1
+          do.modules=0
+          do.systemless=1
+          do.cleanup=1
+          do.cleanuponabort=0
+          device.name1=vili
+          device.name2=vili_in
+          supported.versions=13 - 17
+          supported.patchlevels=
+          '; }
+
+          block=/dev/block/bootdevice/by-name/boot;
+          is_slot_device=1;
+          ramdisk_compression=auto;
+          patch_vbmeta_flag=auto;
+
+          . tools/ak3-core.sh;
+
+          dump_boot;
+          write_boot;
+          AK
+          cd AnyKernel3
+          zip -r9 ../NEXTGEN-vili-MIUI-HyperOS-$(date +%Y%m%d-%H%M).zip * -x .git\*
+          cd ..
+          ls -lh NEXTGEN-vili-*.zip
+
+      - name: Upload Flashable Kernel Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXTGEN-vili-Kernel
+          path: NEXTGEN-vili-*.zip
