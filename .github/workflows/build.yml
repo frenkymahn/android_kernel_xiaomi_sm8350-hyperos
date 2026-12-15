@@ -93,6 +93,9 @@ jobs:
           sed -i 's/^          //' anykernel/anykernel.sh
           cd anykernel
           ZIP_NAME="NEXTGEN-Balanced-vili-MIUI-HyperOS-$(date +%Y%m%d-%H%M).zip"
+          cp -f "$GITHUB_WORKSPACE/vili_prebuilt/dtb" AnyKernel3/dtb
+          cp -f "$GITHUB_WORKSPACE/vili_prebuilt/dtbo.img" AnyKernel3/dtbo.img
+          cp -f "$GITHUB_WORKSPACE/vili_prebuilt/anykernel.sh" AnyKernel3/anykernel.sh
           zip -r9 "../$ZIP_NAME" *
           echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
 
