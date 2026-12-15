@@ -1,31 +1,25 @@
-name: Build NEXTGEN Kernel (vili)
+name: Build NEXTGEN Balanced Anti-Lag Kernel
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - dynamic
+    branches: [ dynamic ]
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
-      - name: Maximize Build Disk Space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
-          df -h
-
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          submodules: recursive
 
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm python3 rsync unzip wget zip device-tree-compiler
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 python-is-python3 zip unzip wget cpio kmod
 
-      - name: Setup AOSP Clang 20.0.0 (r547379)
+      - name: Setup AOSP Clang 20
         run: |
           mkdir -p $HOME/clang
           cd $HOME/clang
@@ -33,58 +27,77 @@ jobs:
           tar -xzf clang-r547379.tar.gz
           rm -f clang-r547379.tar.gz
 
-      - name: Build Kernel Image & DTB
+      - name: Build Kernel Image, DTB & Vendor Modules
         run: |
           export PATH="$HOME/clang/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
-          make O=out ARCH=arm64 nextgen-vili_defconfig
-          make -j$(nproc --all) O=out ARCH=arm64 \
-            CC="ccache clang" \
-            LLVM=1 \
-            LLVM_IAS=1 \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            Image dtbs
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs modules
+          rm -rf out/modules_install
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
 
-      - name: Package AnyKernel3 Flashable Zip
+      - name: Package AnyKernel3 Flashable Zip with Modules
         run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
-          rm -rf AnyKernel3/.git AnyKernel3/README.md AnyKernel3/modules AnyKernel3/patch AnyKernel3/ramdisk
-          cp out/arch/arm64/boot/Image AnyKernel3/Image
-          cat out/arch/arm64/boot/dts/vendor/qcom/*.dtb > AnyKernel3/dtb
-          cat << 'AK' > AnyKernel3/anykernel.sh
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
+          rm -rf anykernel/.git anykernel/.github anykernel/README.md
+          cp out/arch/arm64/boot/Image anykernel/
+          find out/arch/arm64/boot/dts/ -name "*.dtb" -exec cat {} + > anykernel/dtb
+
+          mkdir -p anykernel/vendor_modules
+          find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
+
+          cat << 'AKEOF' > anykernel/anykernel.sh
           ### AnyKernel3 Ramdisk Mod Script
           properties() { '
-          kernel.string=NEXTGEN Kernel for Xiaomi 11T Pro (vili) by FrenkyMahn
+          kernel.string=NEXTGEN Balanced Anti-Lag Kernel for Xiaomi 11T Pro (vili) by FrenkyMahn
           do.devicecheck=1
           do.modules=0
           do.systemless=1
           do.cleanup=1
           do.cleanuponabort=0
-          device.name1=vili
-          device.name2=vili_in
-          supported.versions=13 - 17
+          device.name1=Xiaomi 11T Pro
+          device.name2=milahaina
+          device.name3=vili
+          device.name4=vili_in
+          supported.versions=11.0-17.0
           supported.patchlevels=
+          supported.vendorpatchlevels=
           '; }
 
-          block=/dev/block/bootdevice/by-name/boot;
-          is_slot_device=1;
-          ramdisk_compression=auto;
-          patch_vbmeta_flag=auto;
-
-          . tools/ak3-core.sh;
-
+          BLOCK=boot;
+          IS_SLOT_DEVICE=1;
+          RAMDISK_COMPRESSION=auto;
+          PATCH_VBMETA_FLAG=auto;
+          . tools/ak3-core.sh && passthrough;
           dump_boot;
           write_boot;
-          AK
-          cd AnyKernel3
-          zip -r9 ../NEXTGEN-vili-MIUI-HyperOS-$(date +%Y%m%d-%H%M).zip * -x .git\*
-          cd ..
-          ls -lh NEXTGEN-vili-*.zip
+
+          BLOCK=vendor_boot;
+          IS_SLOT_DEVICE=1;
+          RAMDISK_COMPRESSION=auto;
+          PATCH_VBMETA_FLAG=auto;
+          reset_ak;
+          split_boot;
+          unpack_ramdisk;
+          for MOD_DIR in $(find $AKHOME/ramdisk/lib/modules -type d); do
+            if [ -f "$MOD_DIR/modules.load" ] || [ "$MOD_DIR" = "$AKHOME/ramdisk/lib/modules" ]; then
+              cp -f $AKHOME/vendor_modules/*.ko "$MOD_DIR/" 2>/dev/null || true
+              ls -1 "$MOD_DIR"/*.ko 2>/dev/null | xargs -n1 basename > "$MOD_DIR/modules.load"
+            fi
+          done
+          repack_ramdisk;
+          flash_boot;
+          AKEOF
+
+          sed -i 's/^          //' anykernel/anykernel.sh
+          cd anykernel
+          ZIP_NAME="NEXTGEN-Balanced-vili-MIUI-HyperOS-$(date +%Y%m%d-%H%M).zip"
+          zip -r9 "../$ZIP_NAME" *
+          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
 
       - name: Upload Flashable Kernel Zip
         uses: actions/upload-artifact@v4
         with:
-          name: NEXTGEN-vili-Kernel
-          path: NEXTGEN-vili-*.zip
+          name: NEXTGEN-Balanced-Kernel-vili
+          path: ${{ env.ZIP_NAME }}
