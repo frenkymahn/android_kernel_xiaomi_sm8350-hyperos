@@ -88,6 +88,11 @@ int cam_mem_get_io_buf(int32_t buf_handle, int32_t mmu_handle,
  */
 int cam_mem_get_cpu_buf(int32_t buf_handle, uintptr_t *vaddr_ptr,
 	size_t *len);
+static inline int cam_mem_put_cpu_buf(int32_t buf_handle)
+{
+	return 0;
+}
+
 
 static inline bool cam_mem_is_secure_buf(int32_t buf_handle)
 {
