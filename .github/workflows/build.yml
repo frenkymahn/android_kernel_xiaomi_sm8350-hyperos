@@ -43,7 +43,7 @@ jobs:
           rm -rf anykernel/.git anykernel/.github anykernel/README.md
           cp out/arch/arm64/boot/Image anykernel/
           cat out/arch/arm64/boot/dts/vendor/qcom/*.dtb > anykernel/dtb
-          cp out/arch/arm64/boot/dtbo.img anykernel/dtbo.img
+          python3 scripts/mkdtboimg.py create anykernel/dtbo.img --page_size=4096 $(find out/arch/arm64/boot/dts/ -iname "*vili*.dtbo" | sort)
 
           mkdir -p anykernel/vendor_modules
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
