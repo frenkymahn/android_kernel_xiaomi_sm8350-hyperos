@@ -42,7 +42,6 @@ jobs:
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
           rm -rf anykernel/.git anykernel/.github anykernel/README.md
           cp out/arch/arm64/boot/Image anykernel/
-          find out/arch/arm64/boot/dts/ -name "*.dtb" -exec cat {} + > dtb
 
           mkdir -p anykernel/vendor_modules
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
@@ -93,8 +92,6 @@ jobs:
           sed -i 's/^          //' anykernel.sh
           cd anykernel
           ZIP_NAME="NEXTGEN-Balanced-vili-MIUI-HyperOS-$(date +%Y%m%d-%H%M).zip"
-          cp -f "$GITHUB_WORKSPACE/vili_prebuilt/dtb" dtb
-          cp -f "$GITHUB_WORKSPACE/vili_prebuilt/dtbo.img" dtbo.img
           cp -f "$GITHUB_WORKSPACE/vili_prebuilt/anykernel.sh" anykernel.sh
           zip -r9 "../$ZIP_NAME" *
           echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
