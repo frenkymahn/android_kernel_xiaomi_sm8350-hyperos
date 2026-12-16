@@ -53,13 +53,3 @@ repack_ramdisk;
 flash_boot;
 ## end vendor_boot install
 
-## dtbo - flash pure vili-sm8350-overlay.dtbo (Harman Kardon Audio + 120W Charging)
-BLOCK=dtbo;
-IS_SLOT_DEVICE=1;
-RAMDISK_COMPRESSION=auto;
-PATCH_VBMETA_FLAG=auto;
-
-reset_ak;
-
-flash_dtbo;
-## end dtbo install
