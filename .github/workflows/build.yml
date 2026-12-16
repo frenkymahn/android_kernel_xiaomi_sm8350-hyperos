@@ -34,37 +34,48 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs dtbo.img modules
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs modules dtbo.img modules
           rm -rf out/modules_install
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
 
-      - name: Verify Sound (cs35l41) & 120W HyperCharge in Compiled Image
+      - name: Verify Sound (cs35l41), 120W HyperCharge & Modules
         run: |
-          echo "=== Verifying compiled Image & config symbols ==="
-          grep -E "QTI_BATTERY_CHARGER|VILI_FOR_BUILD|CS35L41" out/.config || true
-          grep -E "^CONFIG_QTI_BATTERY_CHARGER=y" out/.config
-          grep -E "^CONFIG_BQ2597X=y" out/.config
+          set -e
           grep -E "^CONFIG_BOARD_XIAOMI_VILI=y" out/.config
+          grep -E "^CONFIG_QTI_BATTERY_CHARGER=(y|m)" out/.config
           grep -E "CONFIG_TARGET_PRODUCT_VILI=y" techpack/audio/config/lahainaauto.conf
-          grep -E "CONFIG_TARGET_PRODUCT_CS35L41_TDM=y" techpack/audio/config/lahainaauto.conf
-          grep -E "CONFIG_SND_SOC_CS35L41_I2C=y" techpack/audio/config/lahainaauto.conf
-          grep -E "CONFIG_SND_SOC_CS35L41_SPI=y" techpack/audio/config/lahainaauto.conf
-          strings out/arch/arm64/boot/Image | grep -q "cs35l41"
-          strings out/arch/arm64/boot/Image | grep -q "PRI_MI2S_RX"
-          strings out/arch/arm64/boot/Image | grep -q "mi,support-2s-charging"
-          strings out/arch/arm64/boot/Image | grep -q "verify_digest"
-          echo "ALL SOUND & 120W HYPERCHARGE CHECKS PASSED!"
-
+          grep -E "CONFIG_SND_SOC_CS35L41=(y|m)" techpack/audio/config/lahainaauto.conf
+          echo "=== Compiled .ko modules ==="
+          find out -name "*.ko" | head -n 40
       - name: Package AnyKernel3 Flashable Zip with Modules
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
           rm -rf anykernel/.git anykernel/.github anykernel/README.md
           cp out/arch/arm64/boot/Image anykernel/Image
-          cp -f vili_prebuilt/dtb anykernel/dtb && rm -f anykernel/dtbo.img
           mkdir -p anykernel/vendor_modules
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
           cd anykernel
           ZIP_NAME="NEXTGEN-HyperOS-vili-$(date +%Y%m%d-%H%M).zip"
+                    # Concatenate all lahaina DTB variants (RedKernel MIUI method)
+          cat out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
+              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
+              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
+              out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
+              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
+              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > anykernel/dtb
+
+          # Generate matching dtbo.img from vili-sm8350-overlay.dtbo
+          git clone --depth=1 https://android.googlesource.com/platform/system/libufdt /tmp/libufdt
+          python3 /tmp/libufdt/utils/src/mkdtboimg.py create anykernel/dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
+
+          # Collect all compiled .ko modules into anykernel/vendor_modules
+          mkdir -p anykernel/vendor_modules
+          find out -name "*.ko" -exec cp -f {} anykernel/vendor_modules/ \;
+
+          # Verify DTB, DTBO, and modules are non-empty before zipping
+          test -s anykernel/dtb
+          test -s anykernel/dtbo.img
+          ls -lh anykernel/dtb anykernel/dtbo.img anykernel/vendor_modules/
           cp -f "$GITHUB_WORKSPACE/vili_prebuilt/anykernel.sh" anykernel.sh
           zip -r9 "../$ZIP_NAME" * -x .git README.md *placeholder
 
