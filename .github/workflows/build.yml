@@ -28,6 +28,14 @@ jobs:
           tar -xzf clang-r547379.tar.gz
           rm -f clang-r547379.tar.gz
 
+      - name: Setup ccache for fast builds
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: nextgen-vili-${{ github.sha }}
+          restore-keys: |
+            nextgen-vili-
+          max-size: 2G
+
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
           export PATH="$HOME/clang/bin:$PATH"
@@ -62,15 +70,15 @@ jobs:
               out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
               out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
               out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > anykernel/dtb
+              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > dtb
 
           # Generate matching dtbo.img from vili-sm8350-overlay.dtbo (exact RedKernel MIUI method)
           git clone --depth=1 https://android.googlesource.com/platform/system/libufdt /tmp/libufdt
-          python3 /tmp/libufdt/utils/src/mkdtboimg.py create anykernel/dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
+          python3 /tmp/libufdt/utils/src/mkdtboimg.py create dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
 
-          test -s anykernel/dtb
-          test -s anykernel/dtbo.img
-          ls -lh anykernel/dtb anykernel/dtbo.img
+          test -s dtb
+          test -s dtbo.img
+          ls -lh dtb dtbo.img
           cp -f "$GITHUB_WORKSPACE/vili_prebuilt/anykernel.sh" anykernel.sh
           zip -r9 "../$ZIP_NAME" * -x .git README.md *placeholder
 
