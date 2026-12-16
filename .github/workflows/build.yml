@@ -65,16 +65,16 @@ jobs:
           cd anykernel
           ZIP_NAME="NEXTGEN-HyperOS-vili-$(date +%Y%m%d-%H%M).zip"
                               # Concatenate all lahaina DTB variants (exact RedKernel MIUI method)
-          cat out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > dtb
+          cat ../out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
+              ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
+              ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
+              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
+              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
+              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > dtb
 
           # Generate matching dtbo.img from vili-sm8350-overlay.dtbo (exact RedKernel MIUI method)
           git clone --depth=1 https://android.googlesource.com/platform/system/libufdt /tmp/libufdt
-          python3 /tmp/libufdt/utils/src/mkdtboimg.py create dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
+          python3 /tmp/libufdt/utils/src/mkdtboimg.py create dtbo.img --page_size=4096 ../out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
 
           test -s dtb
           test -s dtbo.img
