@@ -43,7 +43,8 @@ jobs:
           grep -E "QTI_BATTERY_CHARGER|VILI_FOR_BUILD|CS35L41" out/.config || true
           grep -E "^CONFIG_QTI_BATTERY_CHARGER=y" out/.config
           grep -E "^CONFIG_BQ2597X=y" out/.config
-          grep -E "^CONFIG_TARGET_PRODUCT_VILI=y" out/.config
+          grep -E "^CONFIG_BOARD_XIAOMI_VILI=y" out/.config
+          grep -E "CONFIG_TARGET_PRODUCT_VILI=y" techpack/audio/config/lahainaauto.conf
           grep -E "^CONFIG_SND_SOC_CS35L41=y" out/.config
           strings out/arch/arm64/boot/Image | grep -q "cs35l41"
           strings out/arch/arm64/boot/Image | grep -q "PRI_MI2S_RX"
