@@ -39,9 +39,12 @@ jobs:
 
       - name: Verify Sound (cs35l41) & 120W HyperCharge in Compiled Image
         run: |
-          echo "=== Verifying compiled Image symbols ==="
-          grep -E "^CONFIG_QTI_BATTERY_CHARGER_ODIN=y" out/.config
-          grep -E "^CONFIG_VILI_FOR_BUILD=y" out/.config
+          echo "=== Verifying compiled Image & config symbols ==="
+          grep -E "QTI_BATTERY_CHARGER|VILI_FOR_BUILD|CS35L41" out/.config || true
+          grep -E "^CONFIG_QTI_BATTERY_CHARGER=y" out/.config
+          grep -E "^CONFIG_BQ2597X=y" out/.config
+          grep -E "^CONFIG_TARGET_PRODUCT_VILI=y" out/.config
+          grep -E "^CONFIG_SND_SOC_CS35L41=y" out/.config
           strings out/arch/arm64/boot/Image | grep -q "cs35l41"
           strings out/arch/arm64/boot/Image | grep -q "PRI_MI2S_RX"
           strings out/arch/arm64/boot/Image | grep -q "mi,support-2s-charging"
