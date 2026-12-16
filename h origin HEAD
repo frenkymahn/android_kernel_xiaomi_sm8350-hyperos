@@ -1,0 +1,85 @@
+[1mdiff --git a/.github/workflows/build.yml b/.github/workflows/build.yml[m
+[1mindex 930c2153e..20b3494fa 100644[m
+[1m--- a/.github/workflows/build.yml[m
+[1m+++ b/.github/workflows/build.yml[m
+[36m@@ -42,8 +42,13 @@[m [mjobs:[m
+           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel[m
+           rm -rf anykernel/.git anykernel/.github anykernel/README.md[m
+           cp out/arch/arm64/boot/Image anykernel/[m
+[31m-          cat out/arch/arm64/boot/dts/vendor/qcom/*.dtb > anykernel/dtb[m
+[31m-          python3 scripts/mkdtboimg.py create anykernel/dtbo.img --page_size=4096 $(find out/arch/arm64/boot/dts/ -iname "*vili*.dtbo" | sort)[m
+[32m+[m[32m          cat out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \[m
+[32m+[m[32m              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \[m
+[32m+[m[32m              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \[m
+[32m+[m[32m              out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \[m
+[32m+[m[32m              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \[m
+[32m+[m[32m              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > anykernel/dtb[m
+[32m+[m[32m          python3 scripts/mkdtboimg.py create anykernel/dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo[m
+ [m
+           mkdir -p anykernel/vendor_modules[m
+           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;[m
+[1mdiff --git a/vili_prebuilt/anykernel.sh b/vili_prebuilt/anykernel.sh[m
+[1mindex 6ff0c78bf..0e9220286 100644[m
+[1m--- a/vili_prebuilt/anykernel.sh[m
+[1m+++ b/vili_prebuilt/anykernel.sh[m
+[36m@@ -4,7 +4,7 @@[m
+ ### AnyKernel setup[m
+ # global properties[m
+ properties() { '[m
+[31m-kernel.string=5.4.302-NEXTGEN Kernel (KSU-Next v3.4.2-legacy [33355-5] SUSFS) by FrenkyMahn[m
+[32m+[m[32mkernel.string=5.4.302-NEXTGEN Kernel (Pure Vili DTB+DTBO | KSU-Next + SUSFS) by FrenkyMahn[m
+ do.devicecheck=1[m
+ do.modules=0[m
+ do.systemless=1[m
+[36m@@ -13,6 +13,7 @@[m [mdo.cleanuponabort=0[m
+ device.name1=Xiaomi 11T Pro[m
+ device.name2=milahaina[m
+ device.name3=vili[m
+[32m+[m[32mdevice.name4=vili_in[m
+ supported.versions=11.0-17.0[m
+ supported.patchlevels=[m
+ supported.vendorpatchlevels=[m
+[36m@@ -28,13 +29,12 @@[m [mPATCH_VBMETA_FLAG=auto;[m
+ # import functions/variables and setup patching - see for reference (DO NOT REMOVE)[m
+ . tools/ak3-core.sh && passthrough;[m
+ [m
+[31m-# boot install - MIUI/HyperOS: replace kernel in boot partition.[m
+[32m+[m[32m# boot install - MIUI/HyperOS: replace kernel in boot partition[m
+ dump_boot;[m
+[31m-[m
+ write_boot;[m
+ ## end boot install[m
+ [m
+[31m-## vendor_boot - flash our DTB + empty modules.load (fix slow boot)[m
+[32m+[m[32m## vendor_boot - flash pure vili DTB + clear stock modules.load[m
+ BLOCK=vendor_boot;[m
+ IS_SLOT_DEVICE=1;[m
+ RAMDISK_COMPRESSION=auto;[m
+[36m@@ -45,15 +45,21 @@[m [mreset_ak;[m
+ split_boot;[m
+ unpack_ramdisk;[m
+ [m
+[31m-# Empty modules.load - all drivers are built-in to our kernel.[m
+[31m-# Stock modules.load has .ko files with wrong vermagic (5.4.274 vs[m
+[31m-# our 5.4.302). Each failed load attempt times out, causing 2-3 min[m
+[31m-# delay at MI logo before boot animation starts.[m
+[31m-# Clear both paths - init checks lib/modules/modules.load AND[m
+[31m-# lib/modules/5.4-gki/modules.load[m
+[32m+[m[32m# Clear stock modules.load & modules.dep (all drivers are built-in to NEXTGEN kernel)[m
+ find $AKHOME/ramdisk/lib/modules -name "modules.load" -exec sh -c 'echo -n > {}' \;[m
+ find $AKHOME/ramdisk/lib/modules -name "modules.dep" -exec sh -c 'echo -n > {}' \;[m
+ [m
+ repack_ramdisk;[m
+ flash_boot;[m
+ ## end vendor_boot install[m
+[32m+[m
+[32m+[m[32m## dtbo - flash pure vili-sm8350-overlay.dtbo (Harman Kardon Audio + 120W Charging)[m
+[32m+[m[32mBLOCK=dtbo;[m
+[32m+[m[32mIS_SLOT_DEVICE=1;[m
+[32m+[m[32mRAMDISK_COMPRESSION=auto;[m
+[32m+[m[32mPATCH_VBMETA_FLAG=auto;[m
+[32m+[m
+[32m+[m[32mreset_ak;[m
+[32m+[m
+[32m+[m[32mflash_dtbo;[m
+[32m+[m[32m## end dtbo install[m
