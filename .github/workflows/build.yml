@@ -42,13 +42,7 @@ jobs:
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
           rm -rf anykernel/.git anykernel/.github anykernel/README.md
           cp out/arch/arm64/boot/Image anykernel/
-          cat out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
-              out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > anykernel/dtb
-          python3 scripts/mkdtboimg.py create anykernel/dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
+          cp -f out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb anykernel/dtb
 
           mkdir -p anykernel/vendor_modules
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
