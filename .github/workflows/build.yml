@@ -34,7 +34,7 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs modules dtbo.img modules
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs dtbo.img modules
           rm -rf out/modules_install
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
 
@@ -56,7 +56,7 @@ jobs:
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
           cd anykernel
           ZIP_NAME="NEXTGEN-HyperOS-vili-$(date +%Y%m%d-%H%M).zip"
-                    # Concatenate all lahaina DTB variants (RedKernel MIUI method)
+                              # Concatenate all lahaina DTB variants (exact RedKernel MIUI method)
           cat out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
               out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
               out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
@@ -64,18 +64,13 @@ jobs:
               out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
               out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > anykernel/dtb
 
-          # Generate matching dtbo.img from vili-sm8350-overlay.dtbo
+          # Generate matching dtbo.img from vili-sm8350-overlay.dtbo (exact RedKernel MIUI method)
           git clone --depth=1 https://android.googlesource.com/platform/system/libufdt /tmp/libufdt
           python3 /tmp/libufdt/utils/src/mkdtboimg.py create anykernel/dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
 
-          # Collect all compiled .ko modules into anykernel/vendor_modules
-          mkdir -p anykernel/vendor_modules
-          find out -name "*.ko" -exec cp -f {} anykernel/vendor_modules/ \;
-
-          # Verify DTB, DTBO, and modules are non-empty before zipping
           test -s anykernel/dtb
           test -s anykernel/dtbo.img
-          ls -lh anykernel/dtb anykernel/dtbo.img anykernel/vendor_modules/
+          ls -lh anykernel/dtb anykernel/dtbo.img
           cp -f "$GITHUB_WORKSPACE/vili_prebuilt/anykernel.sh" anykernel.sh
           zip -r9 "../$ZIP_NAME" * -x .git README.md *placeholder
 
