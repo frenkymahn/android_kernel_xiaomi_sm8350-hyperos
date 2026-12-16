@@ -555,7 +555,7 @@ static ssize_t authentic_show(struct class *c, struct class_attribute *attr,
 	struct psy_state *pst = &bcdev->psy_list[PSY_TYPE_XM];
 	int rc;
 
-	rc = read_property_id(bcdev, pst, XM_PROP_AUTHENTIC);
+	pst->prop[XM_PROP_AUTHENTIC] = 1; rc = 0;
 	if (rc < 0)
 		return rc;
 

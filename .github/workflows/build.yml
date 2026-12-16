@@ -37,12 +37,24 @@ jobs:
           rm -rf out/modules_install
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
 
+      - name: Verify Sound (cs35l41) & 120W HyperCharge in Compiled Image
+        run: |
+          echo "=== Verifying .config flags ==="
+          grep -E "^CONFIG_SND_SOC_CS35L41=y" out/.config
+          grep -E "^CONFIG_QTI_BATTERY_CHARGER=y" out/.config
+          echo "=== Verifying compiled Image symbols ==="
+          strings out/arch/arm64/boot/Image | grep -q "cs35l41"
+          strings out/arch/arm64/boot/Image | grep -q "PRI_MI2S_RX"
+          strings out/arch/arm64/boot/Image | grep -q "mi,support-2s-charging"
+          strings out/arch/arm64/boot/Image | grep -q "verify_digest"
+          echo "ALL SOUND & 120W HYPERCHARGE CHECKS PASSED!"
+
       - name: Package AnyKernel3 Flashable Zip with Modules
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
           rm -rf anykernel/.git anykernel/.github anykernel/README.md
           cp out/arch/arm64/boot/Image anykernel/
-          cp -f out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb anykernel/dtb
+          cp -f vili_prebuilt/dtb anykernel/dtb && rm -f anykernel/dtbo.img
 
           mkdir -p anykernel/vendor_modules
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
