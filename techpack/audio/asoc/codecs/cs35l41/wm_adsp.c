@@ -9,6 +9,7 @@
  * it under the terms of the GNU General Public License version 2 as
  * published by the Free Software Foundation.
  */
+#define DEBUG
 #include <linux/ctype.h>
 #include <linux/module.h>
 #include <linux/moduleparam.h>
@@ -1854,7 +1855,7 @@ static int wm_adsp_create_control(struct wm_adsp *dsp,
 			 dsp->num, region_name, alg_region->alg);
 		break;
 	default:
-		ret = scnprintf(name, SNDRV_CTL_ELEM_ID_NAME_MAXLEN,
+		ret = snprintf(name, SNDRV_CTL_ELEM_ID_NAME_MAXLEN,
 				"DSP%d%c %.12s %x", dsp->num, *region_name,
 				wm_adsp_fw_text[dsp->fw], alg_region->alg);
 		break;
@@ -3298,7 +3299,6 @@ static int wm_adsp_load_coeff(struct wm_adsp *dsp)
 		switch (type) {
 		case (WMFW_NAME_TEXT << 8):
 		case (WMFW_INFO_TEXT << 8):
-		case (WMFW_METADATA << 8):
 			break;
 		case (WMFW_ABSOLUTE << 8):
 			/*
