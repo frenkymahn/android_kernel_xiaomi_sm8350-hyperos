@@ -50,7 +50,7 @@ jobs:
         run: |
           set -e
           grep -E "^CONFIG_BOARD_XIAOMI_VILI=y" out/.config
-          grep -E "^CONFIG_QTI_BATTERY_CHARGER=(y|m)" out/.config
+          grep -E "^CONFIG_QTI_BATTERY_CHARGER_ODIN=(y|m)" out/.config
           grep -E "CONFIG_TARGET_PRODUCT_VILI=y" techpack/audio/config/lahainaauto.conf
           grep -E "CONFIG_SND_SOC_CS35L41=(y|m)" techpack/audio/config/lahainaauto.conf
           echo "=== Compiled .ko modules ==="
