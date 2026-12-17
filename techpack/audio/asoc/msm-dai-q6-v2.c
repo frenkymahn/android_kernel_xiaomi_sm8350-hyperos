@@ -7106,7 +7106,7 @@ static int msm_dai_q6_mi2s_dev_probe(struct platform_device *pdev)
 	rc = of_property_read_u32(pdev->dev.of_node, "qcom,msm-mi2s-rx-lines",
 				  &rx_line);
 	if (rc) {
-		rc = of_property_read_u32(pdev->dev.of_node, \"qcom,msm-mi2s-lines\", &rx_line);
+		rc = of_property_read_u32(pdev->dev.of_node, "qcom,msm-mi2s-lines", &rx_line);
 		if (rc) {
 		dev_err(&pdev->dev, "%s: Rx line from DT file %s\n", __func__,
 			"qcom,msm-mi2s-rx-lines");
@@ -7117,7 +7117,7 @@ static int msm_dai_q6_mi2s_dev_probe(struct platform_device *pdev)
 	rc = of_property_read_u32(pdev->dev.of_node, "qcom,msm-mi2s-tx-lines",
 				  &tx_line);
 	if (rc) {
-		rc = of_property_read_u32(pdev->dev.of_node, \"qcom,msm-mi2s-lines\", &tx_line);
+		rc = of_property_read_u32(pdev->dev.of_node, "qcom,msm-mi2s-lines", &tx_line);
 		if (rc) {
 		dev_err(&pdev->dev, "%s: Tx line from DT file %s\n", __func__,
 			"qcom,msm-mi2s-tx-lines");
