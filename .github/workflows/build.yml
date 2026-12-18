@@ -36,6 +36,11 @@ jobs:
             nextgen-vili-
           max-size: 2G
 
+      - name: Setup KernelSU-Next (Legacy)
+        run: |
+          rm -rf KernelSU KernelSU-Next drivers/kernelsu
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
           export PATH="$HOME/clang/bin:$PATH"
