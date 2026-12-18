@@ -40,11 +40,12 @@ jobs:
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-          echo "=== Searching UAPI version ==="
-          grep -rnE "UAPI|uapi_version|33327" KernelSU-Next/kernel/ || true
-          find KernelSU-Next/kernel -type f \( -name "*.h" -o -name "*.c" -o -name "Kbuild" -o -name "Makefile" \) -exec sed -i -E "s/(KSU_UAPI_VERSION[[:space:]]+)6/\15/g; s/(uapi_version[[:space:]]*=[[:space:]]*)6/\15/g; s/(KSU_VERSION_FULL.*)-6/\1-5/g" {} +
+          echo "=== Before patch ==="
+          grep -rn "KERNEL_SU_UAPI_VERSION" KernelSU-Next/kernel/ || true
+          sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c
+          find KernelSU-Next/kernel -type f \( -name "*.h" -o -name "*.c" -o -name "Kbuild" -o -name "Makefile" \) -exec sed -i -E "s/(KERNEL_SU_UAPI_VERSION[[:space:]]+)6/\15/g; s/(KSU_UAPI_VERSION[[:space:]]+)6/\15/g" {} +
           echo "=== After patch ==="
-          grep -rnE "UAPI|uapi_version" KernelSU-Next/kernel/ || true
+          grep -rnE "KERNEL_SU_UAPI_VERSION|cmd\.uapi_version" KernelSU-Next/kernel/ || true
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
           export PATH="$HOME/clang/bin:$PATH"
