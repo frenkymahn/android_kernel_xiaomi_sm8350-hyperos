@@ -36,64 +36,13 @@ jobs:
             nextgen-vili-
           max-size: 2G
 
-      - name: Setup KernelSU-Next (Legacy + SuSFS)
-      run: |
-        rm -rf KernelSU KernelSU-Next drivers/kernelsu
-        curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-        find KernelSU-Next -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i "s|#include <linux/pgtable.h>|#include <asm/pgtable.h>|g" {} +
-        sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c || true
-        find KernelSU-Next/kernel -type f \( -name "*.h" -o -name "*.c" -o -name "Kbuild" -o -name "Makefile" \) -exec sed -i -E "s/(KERNEL_SU_UAPI_VERSION[[:space:]]+)6/\15/g; s/(KSU_UAPI_VERSION[[:space:]]+)6/\15/g" {} +
-        grep -rnE "KERNEL_SU_UAPI_VERSION|cmd\.uapi_version" KernelSU-Next/kernel/ || true
-
-    - name: Build Kernel Image, DTB & Vendor Modules
+        - name: Setup KernelSU-Next (Legacy + SuSFS)
         run: |
-          export PATH="$HOME/clang/bin:$PATH"
-          export ARCH=arm64
-          export SUBARCH=arm64
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs dtbo.img modules
-          rm -rf out/modules_install
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
+          rm -rf KernelSU KernelSU-Next drivers/kernelsu
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+          find KernelSU-Next -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i "s|#include <linux/pgtable.h>|#include <asm/pgtable.h>|g" {} +
+          sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c || true
+          find KernelSU-Next/kernel -type f \( -name "*.h" -o -name "*.c" -o -name "Kbuild" -o -name "Makefile" \) -exec sed -i -E "s/(KERNEL_SU_UAPI_VERSION[[:space:]]+)6/\15/g; s/(KSU_UAPI_VERSION[[:space:]]+)6/\15/g" {} +
+          grep -rnE "KERNEL_SU_UAPI_VERSION|cmd\.uapi_version" KernelSU-Next/kernel/ || true
 
-      - name: Verify Sound (cs35l41), 120W HyperCharge & Modules
-        run: |
-          set -e
-          grep -E "^CONFIG_BOARD_XIAOMI_VILI=y" out/.config
-          grep -E "^CONFIG_QTI_BATTERY_CHARGER_ODIN=(y|m)" out/.config
-          grep -E "CONFIG_TARGET_PRODUCT_VILI=y" techpack/audio/config/lahainaauto.conf
-          grep -E "CONFIG_SND_SOC_CS35L41=(y|m)" techpack/audio/config/lahainaauto.conf
-          echo "=== Compiled .ko modules ==="
-          find out -name "*.ko" | head -n 40
-      - name: Package AnyKernel3 Flashable Zip with Modules
-        run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
-          rm -rf anykernel/.git anykernel/.github anykernel/README.md
-          cp out/arch/arm64/boot/Image anykernel/Image
-          mkdir -p anykernel/vendor_modules
-          find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
-          cd anykernel
-          ZIP_NAME="NEXTGEN-HyperOS-vili-$(date +%Y%m%d-%H%M).zip"
-                              # Concatenate all lahaina DTB variants (exact RedKernel MIUI method)
-          cat ../out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > dtb
 
-          # Generate matching dtbo.img from vili-sm8350-overlay.dtbo (exact RedKernel MIUI method)
-          git clone --depth=1 https://android.googlesource.com/platform/system/libufdt /tmp/libufdt
-          python3 /tmp/libufdt/utils/src/mkdtboimg.py create dtbo.img --page_size=4096 ../out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
-
-          test -s dtb
-          test -s dtbo.img
-          ls -lh dtb dtbo.img
-          cp -f "$GITHUB_WORKSPACE/vili_prebuilt/anykernel.sh" anykernel.sh
-          zip -r9 "../$ZIP_NAME" * -x .git README.md *placeholder
-
-      - name: Upload Kernel Flashable Zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: NEXTGEN-HyperOS-vili-Kernel
-          path: NEXTGEN-HyperOS-vili-*.zip
-          retention-days: 30
