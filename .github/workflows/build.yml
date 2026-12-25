@@ -40,6 +40,7 @@ jobs:
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy-susfs
+          find KernelSU-Next -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i "s
           echo "=== Before patch ==="
           grep -rn "KERNEL_SU_UAPI_VERSION" KernelSU-Next/kernel/ || true
           sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c
