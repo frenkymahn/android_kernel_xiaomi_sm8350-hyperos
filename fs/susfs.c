@@ -1541,3 +1541,23 @@ void susfs_init(void) {\
 
 /* No module exit is needed becuase it should never be a loadable kernel module */
 //void __init susfs_exit(void)
+
+
+#ifndef KSU_SUSFS_BRIDGE_ADDED
+#define KSU_SUSFS_BRIDGE_ADDED
+#include <linux/jump_label.h>
+DEFINE_STATIC_KEY_FALSE(ksu_is_init_rc_hook_enabled);
+DEFINE_STATIC_KEY_FALSE(fake_status_initialize_key);
+DEFINE_STATIC_KEY_FALSE(ksu_is_input_hook_enabled);
+DEFINE_STATIC_KEY_FALSE(ksu_selinux_hide_running);
+DEFINE_STATIC_KEY_FALSE(ksu_selinux_hide_enabled);
+DEFINE_STATIC_KEY_FALSE(ksu_selinux_status_lock);
+DEFINE_STATIC_KEY_FALSE(fake_status);
+DEFINE_STATIC_KEY_FALSE(fake_state);
+u32 susfs_ksu_sid = 0;
+u32 susfs_priv_app_sid = 0;
+bool susfs_is_current_ksu_domain(void) { return false; }
+int ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr) { return 0; }
+int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr, void *__never_use_argv, void *__never_use_envp, int *__never_use_flags) { return 0; }
+void initialize_fake_status(void) {}
+#endif
