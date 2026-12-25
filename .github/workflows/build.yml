@@ -40,7 +40,9 @@ jobs:
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+          grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KernelSU SUSFS support\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
           grep -rl "linux/pgtable.h" KernelSU-Next/ | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g"
+          grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KernelSU SUSFS support\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
           grep -rl "linux/pgtable.h" KernelSU-Next/ | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g"
           echo "=== Before patch ==="
           grep -rn "KERNEL_SU_UAPI_VERSION" KernelSU-Next/kernel/ || true
