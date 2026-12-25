@@ -36,10 +36,10 @@ jobs:
             nextgen-vili-
           max-size: 2G
 
-      - name: Setup KernelSU-Next (Legacy)
+      - name: Setup KernelSU-Next (Legacy-SuSFS)
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy-susfs
           echo "=== Before patch ==="
           grep -rn "KERNEL_SU_UAPI_VERSION" KernelSU-Next/kernel/ || true
           sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c
