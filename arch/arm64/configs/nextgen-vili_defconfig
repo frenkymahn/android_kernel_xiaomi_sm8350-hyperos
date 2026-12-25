@@ -3206,7 +3206,7 @@ CONFIG_IR_SPI=y
 # CONFIG_RC_LOOPBACK is not set
 # CONFIG_IR_GPIO_CIR is not set
 # CONFIG_IR_GPIO_TX is not set
-# CONFIG_IR_PWM_TX is not set
+CONFIG_IR_PWM_TX=y
 # CONFIG_IR_SERIAL is not set
 # CONFIG_IR_SIR is not set
 # CONFIG_RC_XBOX_DVD is not set
