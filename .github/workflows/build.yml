@@ -36,20 +36,38 @@ jobs:
             nextgen-vili-
           max-size: 2G
 
-      - name: Setup KernelSU-Next (Legacy-SuSFS)
+      - name: Setup KernelSU-Next (Legacy + SuSFS Bridge)
         run: |
-          rm -rf KernelSU KernelSU-Next drivers/kernelsu
+          rm -rf KernelSU KernelSU-Next SukiSU-Ultra drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
           grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KernelSU SUSFS support\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
           grep -rl "linux/pgtable.h" KernelSU-Next/ | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g"
-          grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KernelSU SUSFS support\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
-          grep -rl "linux/pgtable.h" KernelSU-Next/ | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g"
-          echo "=== Before patch ==="
-          grep -rn "KERNEL_SU_UAPI_VERSION" KernelSU-Next/kernel/ || true
-          sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c
-          find KernelSU-Next/kernel -type f \( -name "*.h" -o -name "*.c" -o -name "Kbuild" -o -name "Makefile" \) -exec sed -i -E "s/(KERNEL_SU_UAPI_VERSION[[:space:]]+)6/\15/g; s/(KSU_UAPI_VERSION[[:space:]]+)6/\15/g" {} +
-          echo "=== After patch ==="
-          grep -rnE "KERNEL_SU_UAPI_VERSION|cmd\.uapi_version" KernelSU-Next/kernel/ || true
+          cat << 'EOF_SUS' > KernelSU-Next/kernel/ksu_susfs_bridge.c
+      #include <linux/types.h>
+      #include <linux/jump_label.h>
+      #include <linux/fs.h>
+      #include <linux/susfs.h>
+      #ifdef CONFIG_KSU_SUSFS
+      DEFINE_STATIC_KEY_FALSE(ksu_is_init_rc_hook_enabled);
+      DEFINE_STATIC_KEY_FALSE(fake_status_initialize_key);
+      DEFINE_STATIC_KEY_FALSE(ksu_is_input_hook_enabled);
+      DEFINE_STATIC_KEY_FALSE(ksu_selinux_hide_running);
+      DEFINE_STATIC_KEY_FALSE(ksu_selinux_hide_enabled);
+      DEFINE_STATIC_KEY_FALSE(ksu_selinux_status_lock);
+      DEFINE_STATIC_KEY_FALSE(fake_status);
+      DEFINE_STATIC_KEY_FALSE(fake_state);
+      u32 susfs_ksu_sid = 0;
+      u32 susfs_priv_app_sid = 0;
+      bool susfs_is_current_ksu_domain(void) { return false; }
+      int ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr) { return 0; }
+      int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr, void *__never_use_argv, void *__never_use_envp, int *__never_use_flags) { return 0; }
+      void initialize_fake_status(void) {}
+      #endif
+      EOF_SUS
+          grep -q "ksu_susfs_bridge.o" KernelSU-Next/kernel/Makefile || echo "obj-y += ksu_susfs_bridge.o" >> KernelSU-Next/kernel/Makefile
+          sed -i 's/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g' KernelSU-Next/kernel/supercall/dispatch.c || true
+          find KernelSU-Next/kernel -type f \( -name "*.h" -o -name "*.c" -o -name "Kbuild" -o -name "Makefile" \) -exec sed -i -E 's/(KERNEL_SU_UAPI_VERSION[[:space:]]+)6/\15/g; s/(KSU_UAPI_VERSION[[:space:]]+)6/\15/g' {} +
+
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
           export PATH="$HOME/clang/bin:$PATH"
