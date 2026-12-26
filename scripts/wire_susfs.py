@@ -11,7 +11,7 @@ if "susfs_init" not in s:
     )
     open(init_f, "w").write(s)
 
-# 2. Parse exact CMD_SUSFS_* macros & susfs_* function prototypes from kernel headers
+# 2. Parse exact CMD_SUSFS_* macros & susfs_* functions from kernel headers
 def_txt = ""
 for h in ["include/linux/susfs_def.h", "include/linux/susfs.h"]:
     try:
@@ -22,7 +22,6 @@ for h in ["include/linux/susfs_def.h", "include/linux/susfs.h"]:
 cmds = set(re.findall(r"#define\s+(CMD_SUSFS_[A-Z0-9_]+)", def_txt))
 funcs = set(re.findall(r"\b(susfs_[a-z0-9_]+)\s*\(", def_txt))
 
-# Complete Titan-style mapping covering all SUSFS v1.5.2+ -> v1.5.5+ variants
 mapping = [
     ("CMD_SUSFS_ADD_SUS_PATH", "susfs_add_sus_path"),
     ("CMD_SUSFS_ADD_SUS_PATH_LOOP", "susfs_add_sus_path_loop"),
@@ -46,29 +45,27 @@ mapping = [
 ]
 
 cases = []
-matched_names = []
 for cmd, fn in mapping:
     if cmd in cmds and fn in funcs:
         cases.append(f"        case {cmd}:\n            {fn}(arg);\n            return 0;")
-        matched_names.append(cmd)
 
-assert len(cases) >= 8, f"Too few SUSFS commands matched ({len(cases)}): {matched_names}"
+assert len(cases) >= 8, "Too few SUSFS commands matched!"
 
-# 3. Wire supercall handler cleanly into KernelSU-Next supercall.c
+# 3. Wire into ksu_handle_sys_reboot using the 3rd reboot argument (cmd)
 sc_f = "KernelSU-Next/kernel/supercall/supercall.c"
 d = open(sc_f).read()
+m = re.search(r"int ksu_handle_sys_reboot\(([^)]+)\)", d)
+assert m, "ksu_handle_sys_reboot not found!"
+params = [p.strip().split()[-1].lstrip("*") for p in m.group(1).split(",")]
+# params are typically [magic1, magic2, cmd, arg]
+cmd_var = params[2]
+
 if "magic2 == 0xdeadbeef" not in d:
     d = "#ifdef CONFIG_KSU_SUSFS\n#include <linux/susfs.h>\n#endif\n" + d
     hook = (
         "\n#ifdef CONFIG_KSU_SUSFS\n"
-        "    if (magic2 == 0xdeadbeef) {\n"
-        "        void __user *uptr = arg ? *arg : NULL;\n"
-        "        unsigned long subcmd = 0;\n"
-        "        if (!uptr || copy_from_user(&subcmd, uptr, sizeof(subcmd)))\n"
-        "            return -EFAULT;\n"
-        "        if (current_uid().val != 0)\n"
-        "            return -EPERM;\n"
-        "        switch (subcmd) {\n"
+        "    if (magic2 == 0xdeadbeef && current_uid().val == 0) {\n"
+        f"        switch ({cmd_var}) {{\n"
         + "\n".join(cases) + "\n"
         "        default:\n"
         "            break;\n"
@@ -77,10 +74,7 @@ if "magic2 == 0xdeadbeef" not in d:
         "#endif\n"
     )
     target = "if (magic2 == CHANGE_MANAGER_UID) {"
-    assert target in d, "Target anchor not found in supercall.c!"
+    assert target in d, "Target anchor not found!"
     d = d.replace(target, hook + "\n    " + target)
     open(sc_f, "w").write(d)
-
-print(f"SUCCESS: Wired {len(cases)} verified SUSFS commands into supercall.c:")
-for m in matched_names:
-    print("  ->", m)
+    print(f"SUCCESS: Wired {len(cases)} SUSFS commands using '{cmd_var}' directly!")
