@@ -5,16 +5,16 @@ if "susfs_init" not in s:
     s = s.replace("ksu_feature_init();", "ksu_feature_init();\n#ifdef CONFIG_KSU_SUSFS\n\tsusfs_init();\n#endif")
     open(init_f, "w").write(s)
 
-disp_f = "KernelSU-Next/kernel/supercall/dispatch.c"
-d = open(disp_f).read()
+sc_f = "KernelSU-Next/kernel/supercall/supercall.c"
+d = open(sc_f).read()
 if "CMD_SUSFS_ADD_SUS_PATH" not in d:
     d = "#ifdef CONFIG_KSU_SUSFS\n#include <linux/susfs.h>\n#endif\n" + d
     hook = """
 #ifdef CONFIG_KSU_SUSFS
-    if (magic1 == LINUX_REBOOT_MAGIC1 && magic2 == LINUX_REBOOT_MAGIC2 && cmd == 0xdeadbeef) {
+    if (magic2 == 0xdeadbeef) {
         void __user *uptr = arg ? *arg : NULL;
         unsigned long subcmd = 0;
-        if (copy_from_user(&subcmd, uptr, sizeof(subcmd)))
+        if (!uptr || copy_from_user(&subcmd, uptr, sizeof(subcmd)))
             return -EFAULT;
         if (current_uid().val != 0)
             return -EPERM;
@@ -70,7 +70,7 @@ if "CMD_SUSFS_ADD_SUS_PATH" not in d:
     }
 #endif
 """
-    target = "int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg)\n{"
-    if target in d:
-        d = d.replace(target, target + hook)
-    open(disp_f, "w").write(d)
+    target = "if (magic2 == CHANGE_MANAGER_UID) {"
+    assert target in d, "Target anchor not found in supercall.c!"
+    d = d.replace(target, hook + "\n    " + target)
+    open(sc_f, "w").write(d)

@@ -36,7 +36,7 @@ jobs:
             nextgen-vili-
           max-size: 2G
 
-      - name: Setup KernelSU-Next (Legacy + Real SUSFS v1.5.5 + Metamodule Configs)
+      - name: Setup KernelSU-Next (Legacy UAPI 5 + Real SUSFS v1.5.5)
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
@@ -44,13 +44,19 @@ jobs:
           grep -q "config KSU_SUSFS_SUS_PATH" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KSU_SUSFS\"\n\tdefault y\nconfig KSU_SUSFS_SUS_PATH\n\tbool \"KSU_SUSFS_SUS_PATH\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MOUNT\n\tbool \"KSU_SUSFS_SUS_MOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_KSTAT\n\tbool \"KSU_SUSFS_SUS_KSTAT\"\n\tdefault y\nconfig KSU_SUSFS_TRY_UMOUNT\n\tbool \"KSU_SUSFS_TRY_UMOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_UNAME\n\tbool \"KSU_SUSFS_SPOOF_UNAME\"\n\tdefault y\nconfig KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\n\tbool \"KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\n\tbool \"KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\"\n\tdefault y\nconfig KSU_SUSFS_OPEN_REDIRECT\n\tbool \"KSU_SUSFS_OPEN_REDIRECT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MAP\n\tbool \"KSU_SUSFS_SUS_MAP\"\n\tdefault y\nconfig KSU_SUSFS_ENABLE_LOG\n\tbool \"KSU_SUSFS_ENABLE_LOG\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
           python3 scripts/wire_susfs.py
           sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c
-          ./scripts/config --file arch/arm64/configs/nextgen-vili_defconfig -e OVERLAY_FS -e TMPFS_XATTR -e KSU -e KSU_SUSFS
+          grep -q "susfs_init" KernelSU-Next/kernel/core/init.c
+          grep -q "magic2 == 0xdeadbeef" KernelSU-Next/kernel/supercall/supercall.c
+          grep -q "uapi_version = 5" KernelSU-Next/kernel/supercall/dispatch.c
+
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
           export PATH="$HOME/clang/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
+          ./scripts/config --file out/.config -e OVERLAY_FS -e TMPFS_XATTR -e KSU -e KSU_SUSFS -e KSU_SUSFS_SUS_PATH -e KSU_SUSFS_SUS_MOUNT -e KSU_SUSFS_SUS_KSTAT -e KSU_SUSFS_TRY_UMOUNT -e KSU_SUSFS_SPOOF_UNAME -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG -e KSU_SUSFS_OPEN_REDIRECT -e KSU_SUSFS_SUS_MAP -e KSU_SUSFS_ENABLE_LOG
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep -E "^CONFIG_(OVERLAY_FS|TMPFS_XATTR|KSU|KSU_SUSFS)=y" out/.config
           make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs dtbo.img modules
           rm -rf out/modules_install
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
