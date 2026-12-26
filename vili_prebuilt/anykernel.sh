@@ -29,6 +29,12 @@ PATCH_VBMETA_FLAG=auto;
 # import functions/variables and setup patching - see for reference (DO NOT REMOVE)
 . tools/ak3-core.sh && passthrough;
 
+# FUSE Passthrough
+if [ ! "$(getprop persist.sys.fuse.passthrough.enable)" ]; then
+  mount -o rw,remount /system 2>/dev/null
+  patch_prop /system/build.prop "persist.sys.fuse.passthrough.enable" "true"
+fi
+
 # boot install - MIUI/HyperOS: replace kernel in boot partition
 dump_boot;
 write_boot;
