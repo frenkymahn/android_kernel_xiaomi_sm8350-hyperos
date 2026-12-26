@@ -47,6 +47,7 @@ jobs:
           grep -q "susfs_init" KernelSU-Next/kernel/core/init.c
           grep -q "magic2 == 0xdeadbeef" KernelSU-Next/kernel/supercall/supercall.c
           grep -q "uapi_version = 5" KernelSU-Next/kernel/supercall/dispatch.c
+          grep -q "CONFIG_KSU_SUSFS" KernelSU-Next/kernel/Kbuild || sed -i '1i ccflags-y += -DCONFIG_KSU_SUSFS' KernelSU-Next/kernel/Kbuild
 
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
