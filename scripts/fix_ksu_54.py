@@ -14,7 +14,7 @@ for root, _, files in os.walk(ksu_dir):
         # 1. Pin LINUX_VERSION_CODE checks inside KernelSU-Next to 5.4.255 (keeps UTS_RELEASE 6.15.10-NEXTGEN+)
         s = re.sub(r'\bLINUX_VERSION_CODE\b', 'KERNEL_VERSION(5, 4, 255)', s)
 
-        # 2. 5.4.302 kernel API equivalents
+        # 2. 5.4.302 kernel API & header equivalents
         s = s.replace("strncpy_from_user_nofault", "strncpy_from_user")
         s = s.replace("dentry_open_nonotify", "dentry_open")
         s = s.replace("asm/text-patching.h", "asm/insn.h")
@@ -23,30 +23,29 @@ for root, _, files in os.walk(ksu_dir):
         s = s.replace("copy_from_kernel_nofault", "probe_kernel_read")
         s = re.sub(r'\bTWA_RESUME\b', 'true', s)
         s = re.sub(r'\bSECCOMP_ARCH_NATIVE_NR\b', '__NR_syscalls', s)
+        s = re.sub(r'\bclose_fd\b', 'ksys_close', s)
 
-        # 3. Fix fsnotify_ops .handle_inode_event -> .handle_event for Linux 5.4.302
+        # 3. Missing 5.4.302 headers for task_struct & anon_inodes
+        if ("put_task_struct" in s or "get_task_struct" in s) and "linux/sched/task.h" not in s:
+            s = "#include <linux/sched/task.h>\n" + s
+        if "anon_inode_getfd" in s and "linux/anon_inodes.h" not in s:
+            s = "#include <linux/anon_inodes.h>\n" + s
+
+        # 4. Fix fsnotify_ops .handle_inode_event -> .handle_event for Linux 5.4.302
         if f == "pkg_observer.c":
             s = "#include <asm/unistd.h>\n" + s
-            old_sig = (
-                "static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask,\n"
-                "\t\t\t\t  struct inode *inode, struct inode *dir,\n"
-                "\t\t\t\t  const struct qstr *file_name, u32 cookie)"
-            )
             new_sig = (
                 "static int ksu_handle_event(struct fsnotify_group *group,\n"
                 "\t\t\t    struct inode *inode, u32 mask, const void *data,\n"
                 "\t\t\t    int data_type, const struct qstr *file_name,\n"
                 "\t\t\t    u32 cookie, struct fsnotify_iter_info *iter_info)"
             )
-            if old_sig in s:
-                s = s.replace(old_sig, new_sig)
-            else:
-                s = re.sub(
-                    r'static int ksu_handle_inode_event\s*\([^)]*\)',
-                    new_sig,
-                    s,
-                    flags=re.DOTALL
-                )
+            s = re.sub(
+                r'static int ksu_handle_inode_event\s*\([^)]*\)',
+                new_sig,
+                s,
+                flags=re.DOTALL
+            )
             s = s.replace(".handle_inode_event = ksu_handle_inode_event,", ".handle_event = ksu_handle_event,")
 
         if f == "seccomp_cache.c":
