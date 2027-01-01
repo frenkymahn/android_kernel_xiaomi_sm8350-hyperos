@@ -42,6 +42,8 @@ jobs:
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s
           grep -rl "LINUX_VERSION_CODE" KernelSU-Next/ | xargs -r sed -i '/defined(LINUX_VERSION_CODE)/!s/\bLINUX_VERSION_CODE\b/KERNEL_VERSION(5, 4, 255)/g'
           grep -rl "copy_to_kernel_nofault" KernelSU-Next/ | xargs -r sed -i "s/\bcopy_to_kernel_nofault\b/probe_kernel_write/g"
+          grep -rl "SECCOMP_ARCH_NATIVE_NR" KernelSU-Next/ | xargs -r sed -i "s/SECCOMP_ARCH_NATIVE_NR/__NR_syscalls/g"
+          sed -i "1i #include <asm/unistd.h>" KernelSU-Next/kernel/infra/seccomp_cache.c
           grep -rl "copy_from_kernel_nofault" KernelSU-Next/ | xargs -r sed -i "s/\bcopy_from_kernel_nofault\b/probe_kernel_read/g"
           grep -rl "strncpy_from_user_nofault" KernelSU-Next/ | xargs -r sed -i "s/strncpy_from_user_nofault/strncpy_from_user/g"
           grep -rl "dentry_open_nonotify" KernelSU-Next/ | xargs -r sed -i "s/dentry_open_nonotify/dentry_open/g"
