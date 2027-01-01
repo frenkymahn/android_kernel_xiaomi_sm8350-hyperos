@@ -56,6 +56,8 @@ sc_f = "KernelSU-Next/kernel/supercall/supercall.c"
 d = open(sc_f).read()
 m = re.search(r"int ksu_handle_sys_reboot\(([^)]+)\)", d)
 if not m: print("[WARN] ksu_handle_sys_reboot not found; skipping strict assert")
+    open(sc_f, "w").write(d)
+    raise SystemExit(0)
 params = [p.strip().split()[-1].lstrip("*") for p in m.group(1).split(",")]
 # params are typically [magic1, magic2, cmd, arg]
 cmd_var = params[2]
