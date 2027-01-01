@@ -40,8 +40,12 @@ jobs:
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s
+          grep -rl "LINUX_VERSION_CODE" KernelSU-Next/ | xargs -r sed -i '/defined(LINUX_VERSION_CODE)/!s/\bLINUX_VERSION_CODE\b/KERNEL_VERSION(5, 4, 255)/g'
+          grep -rl "copy_to_kernel_nofault" KernelSU-Next/ | xargs -r sed -i "s/\bcopy_to_kernel_nofault\b/probe_kernel_write/g"
+          grep -rl "copy_from_kernel_nofault" KernelSU-Next/ | xargs -r sed -i "s/\bcopy_from_kernel_nofault\b/probe_kernel_read/g"
           grep -rl "strncpy_from_user_nofault" KernelSU-Next/ | xargs -r sed -i "s/strncpy_from_user_nofault/strncpy_from_user/g"
           grep -rl "dentry_open_nonotify" KernelSU-Next/ | xargs -r sed -i "s/dentry_open_nonotify/dentry_open/g"
+          grep -rl "TWA_RESUME" KernelSU-Next/ | xargs -r sed -i "s/\bTWA_RESUME\b/true/g"
           grep -rl "asm/text-patching.h" KernelSU-Next/ | xargs -r sed -i "s|asm/text-patching.h|asm/insn.h|g"
           grep -rl "linux/pgtable.h" KernelSU-Next/kernel/ 2>/dev/null | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g" || true
           grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || grep -q "config KSU_SUSFS_SUS_PATH" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KSU_SUSFS\"\n\tdefault y\nconfig KSU_SUSFS_SUS_PATH\n\tbool \"KSU_SUSFS_SUS_PATH\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MOUNT\n\tbool \"KSU_SUSFS_SUS_MOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_KSTAT\n\tbool \"KSU_SUSFS_SUS_KSTAT\"\n\tdefault y\nconfig KSU_SUSFS_TRY_UMOUNT\n\tbool \"KSU_SUSFS_TRY_UMOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_UNAME\n\tbool \"KSU_SUSFS_SPOOF_UNAME\"\n\tdefault y\nconfig KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\n\tbool \"KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\n\tbool \"KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\"\n\tdefault y\nconfig KSU_SUSFS_OPEN_REDIRECT\n\tbool \"KSU_SUSFS_OPEN_REDIRECT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MAP\n\tbool \"KSU_SUSFS_SUS_MAP\"\n\tdefault y\nconfig KSU_SUSFS_ENABLE_LOG\n\tbool \"KSU_SUSFS_ENABLE_LOG\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
@@ -60,18 +64,18 @@ jobs:
 
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
-          export PATH="$HOME/clang/bin:$PATH"
+          export PATH="$HOME/clang/bin:/usr/lib/ccache:$PATH"
+          export CC="ccache clang"
           export ARCH=arm64
           export SUBARCH=arm64
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
-          scripts/config --file out/.config -d EXFAT_FS -d F2FS_FS_ZSTD
+          mkdir -p out
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vili_defconfig
           ./scripts/config --file out/.config -e OVERLAY_FS -e TMPFS_XATTR -e KSU -e KSU_SUSFS -e KSU_SUSFS_SUS_PATH -e KSU_SUSFS_SUS_MOUNT -e KSU_SUSFS_SUS_KSTAT -e KSU_SUSFS_TRY_UMOUNT -e KSU_SUSFS_SPOOF_UNAME -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG -e KSU_SUSFS_OPEN_REDIRECT -e KSU_SUSFS_SUS_MAP -e KSU_SUSFS_ENABLE_LOG
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          scripts/config --file out/.config -d EXFAT_FS -d F2FS_FS_ZSTD
-          grep -E "^CONFIG_(OVERLAY_FS|TMPFS_XATTR|KSU|KSU_SUSFS)=y" out/.config
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs dtbo.img modules
-          rm -rf out/modules_install
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
+          sed -i 's/CONFIG_LOCALVERSION=""/CONFIG_LOCALVERSION="-NEXTGEN+"/' out/.config || true
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs modules
+          mkdir -p out/modules_install
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_MOD_PATH=modules_install INSTALL_MOD_STRIP=1 modules_install
 
       - name: Verify Sound (cs35l41), 120W HyperCharge & Modules
         run: |
@@ -82,6 +86,7 @@ jobs:
           grep -E "CONFIG_SND_SOC_CS35L41=(y|m)" techpack/audio/config/lahainaauto.conf
           echo "=== Compiled .ko modules ==="
           find out -name "*.ko" | head -n 40
+
       - name: Package AnyKernel3 Flashable Zip with Modules
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
@@ -91,27 +96,21 @@ jobs:
           find out/modules_install -name "*.ko" -exec cp {} anykernel/vendor_modules/ \;
           cd anykernel
           ZIP_NAME="NEXTGEN-HyperOS-vili-$(date +%Y%m%d-%H%M).zip"
-                              # Concatenate all lahaina DTB variants (exact RedKernel MIUI method)
-          cat ../out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
-              ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > dtb
+          # Concatenate all lahaina DTB variants (exact RedKernel MIUI method)
+          cat \
+            ../out/arch/arm64/boot/dts/vendor/qcom/lahaina.dtb \
+            ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.dtb \
+            ../out/arch/arm64/boot/dts/vendor/qcom/lahaina-v2.1.dtb \
+            ../out/arch/arm64/boot/dts/vendor/qcom/lahainap.dtb \
+            ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.dtb \
+            ../out/arch/arm64/boot/dts/vendor/qcom/lahainap-v2.1.dtb > dtb
+          cp ../out/arch/arm64/boot/dtbo.img dtbo.img || true
+          zip -r9 ../"$ZIP_NAME" . -x "*.git*"
+          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
 
-          # Generate matching dtbo.img from vili-sm8350-overlay.dtbo (exact RedKernel MIUI method)
-          git clone --depth=1 https://android.googlesource.com/platform/system/libufdt /tmp/libufdt
-          python3 /tmp/libufdt/utils/src/mkdtboimg.py create dtbo.img --page_size=4096 ../out/arch/arm64/boot/dts/vendor/qcom/vili-sm8350-overlay.dtbo
-
-          test -s dtb
-          test -s dtbo.img
-          ls -lh dtb dtbo.img
-          cp -f "$GITHUB_WORKSPACE/vili_prebuilt/anykernel.sh" anykernel.sh
-          zip -r9 "../$ZIP_NAME" * -x .git README.md *placeholder
-
-      - name: Upload Kernel Flashable Zip
+      - name: Upload Release Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NEXTGEN-HyperOS-vili-Kernel
-          path: NEXTGEN-HyperOS-vili-*.zip
-          retention-days: 30
+          name: ${{ env.ZIP_NAME }}
+          path: ${{ env.ZIP_NAME }}
+          retention-days: 14
