@@ -220,7 +220,7 @@ bool susfs_is_inode_sus_path(struct inode *inode)
 		}
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
 		if (unlikely(test_bit(AS_FLAGS_SUS_PATH, &fi->inode.i_mapping->flags) &&
-			is_i_uid_not_allowed(i_uid_into_vfsuid(idmap, &fi->inode).val)))
+			is_i_uid_not_allowed(i_uid_read(&fi->inode))))
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 		if (unlikely(test_bit(AS_FLAGS_SUS_PATH, &fi->inode.i_mapping->flags) &&
 			is_i_uid_not_allowed(i_uid_into_mnt(i_user_ns(&fi->inode), &fi->inode).val)))
@@ -236,7 +236,7 @@ bool susfs_is_inode_sus_path(struct inode *inode)
 	}
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
 	if (unlikely(test_bit(AS_FLAGS_SUS_PATH, &inode->i_mapping->flags) &&
-		is_i_uid_not_allowed(i_uid_into_vfsuid(idmap, inode).val)))
+		is_i_uid_not_allowed(i_uid_read(inode))))
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 	if (unlikely(test_bit(AS_FLAGS_SUS_PATH, &inode->i_mapping->flags) &&
 		is_i_uid_not_allowed(i_uid_into_mnt(i_user_ns(inode), inode).val)))
@@ -626,7 +626,6 @@ out_spoof_kstat:
 			if (entry->info.flags & KSTAT_SPOOF_BLOCKS)
 				stat->blocks = entry->info.spoofed_blocks;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
-			stat->mnt_id = entry->spoofed_mnt_id;
 #endif // #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 			rcu_read_unlock();
 			return;
@@ -1514,7 +1513,7 @@ static int susfs_sdcard_monitor_fn(void *data)
 	INIT_DELAYED_WORK(&sdcard_cleanup_dwork, susfs_sdcard_cleanup_fn);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)
-	g = fsnotify_alloc_group(&fsnotify_ops, 0);
+	g = fsnotify_alloc_group(&fsnotify_ops);
 #else
 	g = fsnotify_alloc_group(&fsnotify_ops);
 #endif

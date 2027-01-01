@@ -40,6 +40,8 @@ jobs:
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s
+          grep -rl "dentry_open_nonotify" KernelSU-Next/ | xargs -r sed -i "s/dentry_open_nonotify/dentry_open/g"
+          grep -rl "strncpy_from_user_nofault" KernelSU-Next/ | xargs -r sed -i "s/strncpy_from_user_nofault/strncpy_from_user/g"
           grep -rl "linux/pgtable.h" KernelSU-Next/kernel/ 2>/dev/null | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g" || true
           grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || grep -q "config KSU_SUSFS_SUS_PATH" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KSU_SUSFS\"\n\tdefault y\nconfig KSU_SUSFS_SUS_PATH\n\tbool \"KSU_SUSFS_SUS_PATH\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MOUNT\n\tbool \"KSU_SUSFS_SUS_MOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_KSTAT\n\tbool \"KSU_SUSFS_SUS_KSTAT\"\n\tdefault y\nconfig KSU_SUSFS_TRY_UMOUNT\n\tbool \"KSU_SUSFS_TRY_UMOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_UNAME\n\tbool \"KSU_SUSFS_SPOOF_UNAME\"\n\tdefault y\nconfig KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\n\tbool \"KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\n\tbool \"KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\"\n\tdefault y\nconfig KSU_SUSFS_OPEN_REDIRECT\n\tbool \"KSU_SUSFS_OPEN_REDIRECT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MAP\n\tbool \"KSU_SUSFS_SUS_MAP\"\n\tdefault y\nconfig KSU_SUSFS_ENABLE_LOG\n\tbool \"KSU_SUSFS_ENABLE_LOG\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
           python3 scripts/wire_susfs.py || echo "[WARN] wire_susfs failed on KSU-Next v3.5.0 (UAPI 7)"
