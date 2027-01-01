@@ -40,16 +40,7 @@ jobs:
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s
-          grep -rl "LINUX_VERSION_CODE" KernelSU-Next/ | xargs -r sed -i '/defined(LINUX_VERSION_CODE)/!s/\bLINUX_VERSION_CODE\b/KERNEL_VERSION(5, 4, 255)/g'
-          grep -rl "copy_to_kernel_nofault" KernelSU-Next/ | xargs -r sed -i "s/\bcopy_to_kernel_nofault\b/probe_kernel_write/g"
-          grep -rl "SECCOMP_ARCH_NATIVE_NR" KernelSU-Next/ | xargs -r sed -i "s/SECCOMP_ARCH_NATIVE_NR/__NR_syscalls/g"
-          sed -i "1i #include <asm/unistd.h>" KernelSU-Next/kernel/infra/seccomp_cache.c
-          grep -rl "copy_from_kernel_nofault" KernelSU-Next/ | xargs -r sed -i "s/\bcopy_from_kernel_nofault\b/probe_kernel_read/g"
-          grep -rl "strncpy_from_user_nofault" KernelSU-Next/ | xargs -r sed -i "s/strncpy_from_user_nofault/strncpy_from_user/g"
-          grep -rl "dentry_open_nonotify" KernelSU-Next/ | xargs -r sed -i "s/dentry_open_nonotify/dentry_open/g"
-          grep -rl "TWA_RESUME" KernelSU-Next/ | xargs -r sed -i "s/\bTWA_RESUME\b/true/g"
-          grep -rl "asm/text-patching.h" KernelSU-Next/ | xargs -r sed -i "s|asm/text-patching.h|asm/insn.h|g"
-          grep -rl "linux/pgtable.h" KernelSU-Next/kernel/ 2>/dev/null | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g" || true
+          python3 scripts/fix_ksu_54.py
           grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || grep -q "config KSU_SUSFS_SUS_PATH" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KSU_SUSFS\"\n\tdefault y\nconfig KSU_SUSFS_SUS_PATH\n\tbool \"KSU_SUSFS_SUS_PATH\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MOUNT\n\tbool \"KSU_SUSFS_SUS_MOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_KSTAT\n\tbool \"KSU_SUSFS_SUS_KSTAT\"\n\tdefault y\nconfig KSU_SUSFS_TRY_UMOUNT\n\tbool \"KSU_SUSFS_TRY_UMOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_UNAME\n\tbool \"KSU_SUSFS_SPOOF_UNAME\"\n\tdefault y\nconfig KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\n\tbool \"KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\n\tbool \"KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\"\n\tdefault y\nconfig KSU_SUSFS_OPEN_REDIRECT\n\tbool \"KSU_SUSFS_OPEN_REDIRECT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MAP\n\tbool \"KSU_SUSFS_SUS_MAP\"\n\tdefault y\nconfig KSU_SUSFS_ENABLE_LOG\n\tbool \"KSU_SUSFS_ENABLE_LOG\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
           python3 scripts/wire_susfs.py || echo "[WARN] wire_susfs failed on KSU-Next v3.5.0 (UAPI 7)"
           grep -q "susfs_init" KernelSU-Next/kernel/core/init.c || echo "[WARN] susfs_init not found"
