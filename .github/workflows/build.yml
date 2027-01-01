@@ -36,7 +36,7 @@ jobs:
             nextgen-vili-
           max-size: 2G
 
-      - name: Setup KernelSU-Next (Legacy UAPI 5 + Real SUSFS v1.5.5)
+      - name: Setup KernelSU-Next (UAPI 7 + SUSFS)
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s
