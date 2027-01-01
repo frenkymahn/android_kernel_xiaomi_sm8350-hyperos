@@ -540,6 +540,17 @@ static bool wakeup_source_not_registered(struct wakeup_source *ws)
  */
 static void wakeup_source_activate(struct wakeup_source *ws)
 {
+	/* NEXTGEN_SAFE_WAKELOCK_BLOCKER */
+	if (ws && ws->name) {
+		if (!strcmp(ws->name, "qcom_rx_wakelock") ||
+		    !strcmp(ws->name, "wlan_rx_wake") ||
+		    !strcmp(ws->name, "wlan_ctrl_wake") ||
+		    !strcmp(ws->name, "wlan_wake") ||
+		    !strcmp(ws->name, "IPA_WS") ||
+		    !strcmp(ws->name, "netmgr_wl")) {
+			return;
+		}
+	}
 	unsigned int cec;
 
 	if (WARN_ONCE(wakeup_source_not_registered(ws),
