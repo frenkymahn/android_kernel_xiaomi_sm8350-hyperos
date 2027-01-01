@@ -61,8 +61,10 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 nextgen-vili_defconfig
+          scripts/config --file out/.config -d EXFAT_FS
           ./scripts/config --file out/.config -e OVERLAY_FS -e TMPFS_XATTR -e KSU -e KSU_SUSFS -e KSU_SUSFS_SUS_PATH -e KSU_SUSFS_SUS_MOUNT -e KSU_SUSFS_SUS_KSTAT -e KSU_SUSFS_TRY_UMOUNT -e KSU_SUSFS_SPOOF_UNAME -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG -e KSU_SUSFS_OPEN_REDIRECT -e KSU_SUSFS_SUS_MAP -e KSU_SUSFS_ENABLE_LOG
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          scripts/config --file out/.config -d EXFAT_FS
           grep -E "^CONFIG_(OVERLAY_FS|TMPFS_XATTR|KSU|KSU_SUSFS)=y" out/.config
           make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image dtbs dtbo.img modules
           rm -rf out/modules_install
