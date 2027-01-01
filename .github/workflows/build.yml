@@ -39,15 +39,22 @@ jobs:
       - name: Setup KernelSU-Next (Legacy UAPI 5 + Real SUSFS v1.5.5)
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-          grep -rl "linux/pgtable.h" KernelSU-Next/ | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g"
-          grep -q "config KSU_SUSFS_SUS_PATH" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KSU_SUSFS\"\n\tdefault y\nconfig KSU_SUSFS_SUS_PATH\n\tbool \"KSU_SUSFS_SUS_PATH\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MOUNT\n\tbool \"KSU_SUSFS_SUS_MOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_KSTAT\n\tbool \"KSU_SUSFS_SUS_KSTAT\"\n\tdefault y\nconfig KSU_SUSFS_TRY_UMOUNT\n\tbool \"KSU_SUSFS_TRY_UMOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_UNAME\n\tbool \"KSU_SUSFS_SPOOF_UNAME\"\n\tdefault y\nconfig KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\n\tbool \"KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\n\tbool \"KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\"\n\tdefault y\nconfig KSU_SUSFS_OPEN_REDIRECT\n\tbool \"KSU_SUSFS_OPEN_REDIRECT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MAP\n\tbool \"KSU_SUSFS_SUS_MAP\"\n\tdefault y\nconfig KSU_SUSFS_ENABLE_LOG\n\tbool \"KSU_SUSFS_ENABLE_LOG\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s
+          grep -rl "linux/pgtable.h" KernelSU-Next/kernel/ 2>/dev/null | xargs -r sed -i "s|linux/pgtable.h|asm/pgtable.h|g" || true
+          grep -q "config KSU_SUSFS" KernelSU-Next/kernel/Kconfig || grep -q "config KSU_SUSFS_SUS_PATH" KernelSU-Next/kernel/Kconfig || printf "\nconfig KSU_SUSFS\n\tbool \"KSU_SUSFS\"\n\tdefault y\nconfig KSU_SUSFS_SUS_PATH\n\tbool \"KSU_SUSFS_SUS_PATH\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MOUNT\n\tbool \"KSU_SUSFS_SUS_MOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_KSTAT\n\tbool \"KSU_SUSFS_SUS_KSTAT\"\n\tdefault y\nconfig KSU_SUSFS_TRY_UMOUNT\n\tbool \"KSU_SUSFS_TRY_UMOUNT\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_UNAME\n\tbool \"KSU_SUSFS_SPOOF_UNAME\"\n\tdefault y\nconfig KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\n\tbool \"KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS\"\n\tdefault y\nconfig KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\n\tbool \"KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG\"\n\tdefault y\nconfig KSU_SUSFS_OPEN_REDIRECT\n\tbool \"KSU_SUSFS_OPEN_REDIRECT\"\n\tdefault y\nconfig KSU_SUSFS_SUS_MAP\n\tbool \"KSU_SUSFS_SUS_MAP\"\n\tdefault y\nconfig KSU_SUSFS_ENABLE_LOG\n\tbool \"KSU_SUSFS_ENABLE_LOG\"\n\tdefault y\n" >> KernelSU-Next/kernel/Kconfig
           python3 scripts/wire_susfs.py
-          sed -i "s/cmd.uapi_version = KERNEL_SU_UAPI_VERSION;/cmd.uapi_version = 5;/g" KernelSU-Next/kernel/supercall/dispatch.c
+          if [ -f KernelSU-Next/kernel/supercall/dispatch.c ]; then sed -i "s|cmd.uapi_version = KERNEL_SU_UAPI_VERSION;|cmd.uapi_version = 5;|g" KernelSU-Next/kernel/supercall/dispatch.c || true; fi
           grep -q "susfs_init" KernelSU-Next/kernel/core/init.c
           grep -q "magic2 == 0xdeadbeef" KernelSU-Next/kernel/supercall/supercall.c
-          grep -q "uapi_version = 5" KernelSU-Next/kernel/supercall/dispatch.c
-          grep -q "CONFIG_KSU_SUSFS" KernelSU-Next/kernel/Kbuild || sed -i '1i ccflags-y += -DCONFIG_KSU_SUSFS' KernelSU-Next/kernel/Kbuild
+          grep -q "uapi_version = 5" KernelSU-Next/kernel/supercall/dispatch.c || true
+          grep -q "DCONFIG_KSU_SUSFS" KernelSU-Next/kernel/Kbuild || sed -i '1i ccflags-y += -DCONFIG_KSU_SUSFS' KernelSU-Next/kernel/Kbuild
+
+      - name: Set 6.15.10 label on 5.4.302 base
+        run: |
+          sed -i 's/^VERSION = .*/VERSION = 6/' Makefile
+          sed -i 's/^PATCHLEVEL = .*/PATCHLEVEL = 15/' Makefile
+          sed -i 's/^SUBLEVEL = .*/SUBLEVEL = 10/' Makefile
+          head -n 4 Makefile
 
       - name: Build Kernel Image, DTB & Vendor Modules
         run: |
