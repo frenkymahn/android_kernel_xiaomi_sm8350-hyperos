@@ -95,10 +95,6 @@ module_param_named(bundled, ksu_bundled, bool, 0);
 
 int __init kernelsu_init(void)
 {
-	return 0;
-}
-static int __maybe_unused kernelsu_init_disabled(void)
-{
 	int ret;
 
 #ifdef KSU_MANAGER_PACKAGE
@@ -171,6 +167,7 @@ static int __maybe_unused kernelsu_init_disabled(void)
 
 	ksu_supercalls_init();
 	ksu_app_profile_init();
+	return 0;
 
 	if (ksu_late_loaded) {
 		pr_info("late load mode, skipping kprobe hooks\n");
