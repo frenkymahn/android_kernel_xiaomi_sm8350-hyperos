@@ -48,9 +48,7 @@ jobs:
 
       - name: Set 6.15.10 label on 5.4.302 base
         run: |
-          sed -i 's/^VERSION = .*/VERSION = 6/' Makefile
-          sed -i 's/^PATCHLEVEL = .*/PATCHLEVEL = 15/' Makefile
-          sed -i 's/^SUBLEVEL = .*/SUBLEVEL = 10/' Makefile
+          sed -i 's/echo \\#define UTS_RELEASE \"\"/echo \\#define UTS_RELEASE \"6.15.10-NEXTGEN+\"/' Makefile
           head -n 4 Makefile
 
       - name: Build Kernel Image, DTB & Vendor Modules
