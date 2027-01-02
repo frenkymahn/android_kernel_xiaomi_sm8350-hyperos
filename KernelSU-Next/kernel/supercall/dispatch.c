@@ -1,3 +1,4 @@
+#include <linux/sched/signal.h>
 #include <linux/sched/task.h>
 #include <linux/capability.h>
 #include <linux/cred.h>
