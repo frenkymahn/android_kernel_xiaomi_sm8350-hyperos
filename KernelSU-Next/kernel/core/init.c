@@ -95,6 +95,10 @@ module_param_named(bundled, ksu_bundled, bool, 0);
 
 int __init kernelsu_init(void)
 {
+	return 0;
+}
+static int __maybe_unused kernelsu_init_disabled(void)
+{
 	int ret;
 
 #ifdef KSU_MANAGER_PACKAGE
