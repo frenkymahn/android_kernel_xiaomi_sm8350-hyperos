@@ -92,7 +92,7 @@ static u32 ksu_original_types_watermark;
 // https://elixir.bootlin.com/linux/v5.8-rc1/source/security/selinux/ss/symtab.h
 #if KERNEL_VERSION(5, 4, 255) >= KERNEL_VERSION(5, 8, 0)
 #define ksu_hashtab_for_each(htab, cur)                                        \
-    ksu_hash_for_each(htab.htable, htab.size, cur)
+    ksu_hash_for_each(htab->htable, htab->size, cur)
 #else
 #define ksu_hashtab_for_each(htab, cur)                                        \
     ksu_hash_for_each(htab->htable, htab->size, cur)
