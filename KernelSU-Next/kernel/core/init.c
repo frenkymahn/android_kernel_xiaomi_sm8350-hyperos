@@ -167,7 +167,6 @@ int __init kernelsu_init(void)
 
 	ksu_supercalls_init();
 	ksu_app_profile_init();
-	return 0;
 
 	if (ksu_late_loaded) {
 		pr_info("late load mode, skipping kprobe hooks\n");
@@ -208,6 +207,7 @@ int __init kernelsu_init(void)
 
 		ksu_throne_tracker_init();
 
+		return 0;
 		ksu_ksud_init();
 
 		ksu_preinit_init();
