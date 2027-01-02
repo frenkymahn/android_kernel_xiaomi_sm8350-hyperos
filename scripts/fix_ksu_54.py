@@ -16,6 +16,8 @@ for root, _, files in os.walk(ksu_dir):
 
         # 2. 5.4.302 kernel API & header equivalents
         s = s.replace("strncpy_from_user_nofault", "strncpy_from_user")
+        s = s.replace("copy_from_user_nofault", "copy_from_user")
+        s = s.replace("copy_to_user_nofault", "copy_to_user")
         s = s.replace("dentry_open_nonotify", "dentry_open")
         s = s.replace("asm/text-patching.h", "asm/insn.h")
         s = s.replace("linux/pgtable.h", "asm/pgtable.h")
