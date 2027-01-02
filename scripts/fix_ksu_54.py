@@ -31,7 +31,16 @@ for root, _, files in os.walk(ksu_dir):
         if "anon_inode_getfd" in s and "linux/anon_inodes.h" not in s:
             s = "#include <linux/anon_inodes.h>\n" + s
 
-        # 4. Fix fsnotify_ops .handle_inode_event -> .handle_event for Linux 5.4.302
+        # 4. Linux 5.4.302 struct seccomp has no filter_count field
+        if f == "app_profile.c":
+            s = s.replace("atomic_set(&current->seccomp.filter_count, 0);", "/* 5.4 has no seccomp.filter_count */")
+
+        # 5. Ensure struct selinux_policy is visible in sepolicy.c on 5.4.302
+        if f == "sepolicy.c":
+            s = s.replace("KERNEL_VERSION(5, 4, 255) >= KERNEL_VERSION(5, 8, 0)", "1")
+            s = s.replace("KERNEL_VERSION(5, 4, 255) < KERNEL_VERSION(5, 8, 0)", "0")
+
+        # 6. Fix fsnotify_ops .handle_inode_event -> .handle_event for Linux 5.4.302
         if f == "pkg_observer.c":
             s = "#include <asm/unistd.h>\n" + s
             new_sig = (
