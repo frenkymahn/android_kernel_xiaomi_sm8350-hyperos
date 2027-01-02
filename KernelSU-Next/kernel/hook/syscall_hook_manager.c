@@ -155,7 +155,8 @@ static void __init init_tp_probes(void)
     // LTO can inline the public registration functions into ftrace and BPF
     // GKI 5.10.43 instead inlines tracepoint_add_func into its only caller
     // https://android.googlesource.com/kernel/common/+/142d4b0ce255c0faeee56eb76cd789e9ebcd9365/kernel/tracepoint.c#390
-    if (!find_kernel_symbol_exact(add_name)) {
+    goto shared;
+	if (!find_kernel_symbol_exact(add_name)) {
         // The prio probe alone would miss BPF when it uses the may_exist path
         if (find_kernel_symbol_exact("tracepoint_probe_register_prio_may_exist"))
             goto shared;
