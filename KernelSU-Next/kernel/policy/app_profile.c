@@ -245,7 +245,9 @@ void __init ksu_app_profile_init(void)
     unsigned long size = 0;
     int ret;
     void *raw_spin_lock_irq_sym = find_kernel_symbol_exact("_raw_spin_lock_irq");
-    void *seccomp_filter_release_sym = find_kernel_symbol_exact("seccomp_filter_release");
+    void *seccomp_filter_release_sym = find_kernel_symbol_exact("put_seccomp_filter");
+	if (!seccomp_filter_release_sym || !raw_spin_lock_irq_sym)
+		return;
     ret = kallsyms_lookup_size_offset(seccomp_filter_release_sym, &size, NULL);
     if (!ret || !size) {
         pr_err("failed to get size of seccomp_filter_release: %d, use 128\n", ret);
