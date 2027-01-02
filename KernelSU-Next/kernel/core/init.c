@@ -271,3 +271,10 @@ MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a
 #elif KERNEL_VERSION(5, 4, 255) >= KERNEL_VERSION(5, 0, 0)
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif
+
+/* Legacy manual hook stubs for 5.4.302 kernel tree */
+int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg) { return 0; }
+int ksu_handle_faccessat(int *dfd, void **filename, int *mode, int *flags) { return 0; }
+void ksu_handle_sys_read(unsigned int fd) {}
+int ksu_handle_stat(int *dfd, void **filename, int *flags) { return 0; }
+int ksu_handle_execveat(int *fd, void **filename_ptr, void *argv, void *envp, int *flags) { return 0; }
